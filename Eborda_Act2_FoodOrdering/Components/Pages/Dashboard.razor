@@ -1,0 +1,246 @@
+﻿@page "/"
+@using Eborda_Act2_FoodOrdering.Services
+@using Eborda_Act2_FoodOrdering.Models
+@inject IDatabaseService DatabaseService
+@implements IDisposable
+
+<PageTitle>Dashboard</PageTitle>
+
+<style>
+    .dashboard-container {
+        background-color: #f8f9fa;
+        min-height: 100vh;
+        padding: 2rem;
+    }
+
+    .dashboard-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+        color: #333;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        border-radius: 8px;
+        padding: 2rem;
+        text-align: center;
+        border: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+    }
+
+        .stat-card h5 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .stat-card h2 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+
+    .card-blue {
+        background: linear-gradient(135deg, #667eea 0%, #4c6fe8 100%);
+    }
+
+    .card-orange {
+        background: linear-gradient(135deg, #ffa726 0%, #fb8c00 100%);
+    }
+
+    .card-green {
+        background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+    }
+
+    .orders-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        border: none;
+    }
+
+        .orders-card .card-header {
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 1.25rem 1.5rem;
+            border-radius: 8px 8px 0 0;
+        }
+
+            .orders-card .card-header h5 {
+                font-size: 1.25rem;
+                font-weight: 500;
+                color: #333;
+                margin: 0;
+            }
+
+        .orders-card .card-body {
+            padding: 0;
+        }
+
+    .table {
+        margin-bottom: 0;
+    }
+
+        .table thead th {
+            border-top: none;
+            border-bottom: 2px solid #e0e0e0;
+            padding: 1rem 1.5rem;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.95rem;
+        }
+
+        .table tbody td {
+            padding: 1rem 1.5rem;
+            vertical-align: middle;
+            color: #666;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table tbody tr {
+            transition: background-color 0.2s;
+        }
+
+            .table tbody tr:hover {
+                background-color: #f8f9fa;
+            }
+
+    .badge {
+        padding: 0.4rem 0.8rem;
+        font-weight: 500;
+        font-size: 0.85rem;
+        border-radius: 4px;
+    }
+
+    .bg-success {
+        background-color: #28a745 !important;
+    }
+
+    .bg-warning {
+        background-color: #ffc107 !important;
+        color: white !important;
+    }
+
+    .bg-danger {
+        background-color: #dc3545 !important;
+    }
+</style>
+
+<div class="dashboard-container">
+    <h1 class="dashboard-title">Food Ordering Dashboard</h1>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="stat-card card-blue">
+                <h5>Total Orders</h5>
+                <h2>@totalOrders</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card card-orange">
+                <h5>Pending Orders</h5>
+                <h2>@pendingOrders</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card card-green">
+                <h5>Total Revenue</h5>
+                <h2>₱@totalRevenue.ToString("N2")</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card orders-card">
+                <div class="card-header">
+                    <h5>Recent Orders</h5>
+                </div>
+                <div class="card-body">
+                    @if (recentOrders.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Customer</th>
+                                        <th>Date</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var order in recentOrders)
+                                    {
+                                        <tr>
+                                            <td><strong>#@order.OrderId</strong></td>
+                                            <td>@order.CustomerName</td>
+                                            <td>@order.OrderDate.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                            <td><strong>₱@order.TotalAmount.ToString("N2")</strong></td>
+                                            <td>
+                                                <span class="badge @GetStatusBadgeClass(order.Status)">
+                                                    @order.Status
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center py-4">No orders found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int totalOrders;
+    private int pendingOrders;
+    private decimal totalRevenue;
+    private List<Order> recentOrders = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        var orders = await DatabaseService.GetOrdersAsync();
+
+        totalOrders = orders.Count;
+        pendingOrders = orders.Count(o => o.Status == "Pending");
+        totalRevenue = orders.Where(o => o.Status == "Completed").Sum(o => o.TotalAmount);
+        recentOrders = orders.Take(5).ToList();
+
+        StateHasChanged();
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Pending" => "bg-warning",
+            "Completed" => "bg-success",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    public void Dispose()
+    {
+    }
+}

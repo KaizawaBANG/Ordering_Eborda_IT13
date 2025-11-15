@@ -1,0 +1,480 @@
+﻿@page "/orders"
+@using Eborda_Act2_FoodOrdering.Services
+@using Eborda_Act2_FoodOrdering.Models
+@inject IDatabaseService DatabaseService
+
+<PageTitle>Orders</PageTitle>
+
+<style>
+    .orders-container {
+        background-color: #f8f9fa;
+        min-height: 100vh;
+        padding: 2rem;
+    }
+
+    .orders-title {
+        font-size: 2.5rem;
+        font-weight: 400;
+        color: #333;
+        margin-bottom: 1.5rem;
+    }
+
+    .refresh-btn {
+        background-color: #007bff;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        font-weight: 500;
+        border-radius: 6px;
+        color: white;
+        transition: background-color 0.2s;
+        margin-bottom: 1rem;
+    }
+
+        .refresh-btn:hover {
+            background-color: #0056b3;
+        }
+
+    .showing-text {
+        color: #999;
+        font-size: 0.95rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .order-card {
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        transition: box-shadow 0.3s;
+    }
+
+        .order-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .order-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid #e0e0e0;
+        background-color: #fafafa;
+        border-radius: 8px 8px 0 0;
+    }
+
+    .order-header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .order-id {
+        font-weight: 600;
+        color: #333;
+        font-size: 1rem;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.35rem 0.75rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        border-radius: 4px;
+    }
+
+    .badge-completed {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .badge-pending {
+        background-color: #ffc107;
+        color: white;
+    }
+
+    .badge-cancelled {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .order-date {
+        color: #999;
+        font-size: 0.9rem;
+    }
+
+    .order-card-body {
+        padding: 1.5rem;
+    }
+
+    .order-info-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2rem;
+    }
+
+    .order-info-section {
+        flex: 1;
+        min-width: 250px;
+    }
+
+    .order-info-label {
+        font-weight: 600;
+        color: #555;
+        margin-bottom: 0.75rem;
+        font-size: 0.95rem;
+    }
+
+    .customer-name {
+        color: #333;
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .order-total {
+        color: #333;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .items-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+        .items-list li {
+            color: #555;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+    .order-card-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid #e0e0e0;
+        background-color: transparent;
+        border-radius: 0 0 8px 8px;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .btn-complete {
+        background-color: #28a745;
+        border: none;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: background-color 0.2s;
+    }
+
+        .btn-complete:hover {
+            background-color: #218838;
+        }
+
+    .btn-cancel {
+        background-color: #dc3545;
+        border: none;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: background-color 0.2s;
+    }
+
+        .btn-cancel:hover {
+            background-color: #c82333;
+        }
+
+    .btn-delete {
+        background-color: white;
+        border: 1px solid #dc3545;
+        color: #dc3545;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+        .btn-delete:hover {
+            background-color: #dc3545;
+            color: white;
+        }
+
+    .no-orders {
+        text-align: center;
+        padding: 3rem 0;
+    }
+
+        .no-orders p {
+            color: #999;
+            font-size: 1.1rem;
+        }
+
+    .pagination {
+        margin-top: 2rem;
+    }
+
+        .pagination .page-link {
+            color: #007bff;
+            border: 1px solid #dee2e6;
+            padding: 0.5rem 0.75rem;
+            margin: 0 0.25rem;
+            border-radius: 4px;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: #007bff;
+            border-color: #007bff;
+            color: white;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            color: #6c757d;
+            background-color: #fff;
+            border-color: #dee2e6;
+        }
+</style>
+
+<div class="orders-container">
+    <h1 class="orders-title">Orders Management</h1>
+
+   
+
+    <p class="showing-text">Showing @((currentPage - 1) * pageSize + 1)-@Math.Min(currentPage * pageSize, totalItems) of @totalItems orders</p>
+
+    <div class="row">
+        <div class="col-12">
+            @if (currentPageItems.Any())
+            {
+                foreach (var order in currentPageItems)
+                {
+                    <div class="order-card">
+                        <div class="order-card-header">
+                            <div class="order-header-left">
+                                <span class="order-id">Order #@order.OrderId</span>
+                                <span class="status-badge @GetStatusBadgeClassCustom(order.Status)">
+                                    @order.Status
+                                </span>
+                            </div>
+                            <div>
+                                <span class="order-date">
+                                    @order.OrderDate.ToString("MMM dd, yyyy hh:mm tt")
+                                </span>
+                            </div>
+                        </div>
+                        <div class="order-card-body">
+                            <div class="order-info-row">
+                                <div class="order-info-section">
+                                    <div class="order-info-label">Customer: @order.CustomerName</div>
+                                    <div class="order-info-label">Total: ₱@order.TotalAmount.ToString("N2")</div>
+                                </div>
+                                <div class="order-info-section">
+                                    <div class="order-info-label">Items:</div>
+                                    <ul class="items-list">
+                                        @foreach (var item in order.OrderItems)
+                                        {
+                                            <li>
+                                                @item.ItemName - @item.Quantity x ₱@item.Price.ToString("N2")
+                                                = ₱@item.TotalPrice.ToString("N2")
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="order-card-footer">
+                            <div class="action-buttons">
+                                @if (order.Status == "Pending")
+                                {
+                                    <button class="btn btn-complete"
+                                            @onclick='() => UpdateOrderStatus(order.OrderId, "Completed")'>
+                                        Complete
+                                    </button>
+                                    <button class="btn btn-cancel"
+                                            @onclick='() => UpdateOrderStatus(order.OrderId, "Cancelled")'>
+                                        Cancel
+                                    </button>
+                                }
+                                <button class="btn btn-delete"
+                                        @onclick="() => DeleteOrder(order.OrderId)">
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="no-orders">
+                    <p>No orders found.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="row">
+            <div class="col-12">
+                <nav aria-label="Orders pagination">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <a class="page-link" href="javascript:void(0)" @onclick="GoToPreviousPage" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+
+                        @foreach (var pageNum in GetVisiblePages())
+                        {
+                            <li class="page-item @(pageNum == currentPage ? "active" : "")">
+                                <a class="page-link" href="javascript:void(0)" @onclick="() => GoToPage(pageNum)">
+                                    @pageNum
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <a class="page-link" href="javascript:void(0)" @onclick="GoToNextPage" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Order> orders = new();
+    private List<Order> currentPageItems = new();
+
+    private int currentPage = 1;
+    private const int pageSize = 6;
+    private int totalItems = 0;
+    private int totalPages = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrders();
+    }
+
+    private async Task LoadOrders()
+    {
+        orders = await DatabaseService.GetOrdersAsync();
+        UpdatePagination();
+    }
+
+    private void UpdatePagination()
+    {
+        totalItems = orders.Count;
+        totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
+
+        if (currentPage > totalPages && totalPages > 0)
+        {
+            currentPage = totalPages;
+        }
+        else if (currentPage < 1)
+        {
+            currentPage = 1;
+        }
+
+        var skip = (currentPage - 1) * pageSize;
+        currentPageItems = orders.Skip(skip).Take(pageSize).ToList();
+
+        StateHasChanged();
+    }
+
+    private List<int> GetVisiblePages()
+    {
+        var pages = new List<int>();
+        int startPage = Math.Max(1, currentPage - 2);
+        int endPage = Math.Min(totalPages, currentPage + 2);
+
+        for (int i = startPage; i <= endPage; i++)
+        {
+            pages.Add(i);
+        }
+        return pages;
+    }
+
+    private void GoToPage(int page)
+    {
+        if (page >= 1 && page <= totalPages && page != currentPage)
+        {
+            currentPage = page;
+            UpdatePagination();
+        }
+    }
+
+    private void GoToPreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            UpdatePagination();
+        }
+    }
+
+    private void GoToNextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            UpdatePagination();
+        }
+    }
+
+    private async Task RefreshOrders()
+    {
+        await LoadOrders();
+    }
+
+    private async Task UpdateOrderStatus(int orderId, string status)
+    {
+        var success = await DatabaseService.UpdateOrderStatusAsync(orderId, status);
+        if (success)
+        {
+            await LoadOrders();
+        }
+    }
+
+    private async Task DeleteOrder(int orderId)
+    {
+        var success = await DatabaseService.DeleteOrderAsync(orderId);
+        if (success)
+        {
+            await LoadOrders();
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Pending" => "bg-warning",
+            "Completed" => "bg-success",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetStatusBadgeClassCustom(string status)
+    {
+        return status switch
+        {
+            "Pending" => "badge-pending",
+            "Completed" => "badge-completed",
+            "Cancelled" => "badge-cancelled",
+            _ => "badge-secondary"
+        };
+    }
+}
